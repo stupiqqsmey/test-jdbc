@@ -1,3 +1,6 @@
+import org.nocrala.tools.texttablefmt.BorderStyle;
+import org.nocrala.tools.texttablefmt.Table;
+
 import java.sql.*;
 import java.util.Scanner;
 
@@ -43,6 +46,36 @@ public class CrudOperation {
         }
     }
 
+    public void showAllUsers() throws SQLException {
+        String sql = "SELECT * FROM users ORDER BY id";
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+             Statement stmt = conn.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+
+            Table table = new Table(4, BorderStyle.UNICODE_ROUND_BOX);
+            table.addCell("ID");
+            table.addCell("Name");
+            table.addCell("Email");
+            table.addCell("Gender");
+
+            boolean hasData = false;
+            while (rs.next()) {
+                hasData = true;
+                table.addCell(String.valueOf(rs.getInt("id")));
+                table.addCell(rs.getString("name"));
+                table.addCell(rs.getString("email"));
+                table.addCell(rs.getString("gender"));
+            }
+
+            if (hasData) {
+                System.out.println("📋 All Users:");
+                System.out.println(table.render());
+            } else {
+                System.out.println("ℹ️ No users found.");
+            }
+        }
+    }
+
     public void readUserById() throws SQLException {
         System.out.print("Enter user ID to find: ");
         int userId = Integer.parseInt(SCANNER.nextLine());
@@ -60,13 +93,11 @@ public class CrudOperation {
             ResultSet rs = ps.executeQuery();
 
             if (rs.next()) {
-                User user = new User(
-                        rs.getInt("id"),
-                        rs.getString("name"),
-                        rs.getString("email"),
-                        rs.getString("gender")
-                );
-                System.out.println("✅ User Found:\n" + user);
+                System.out.println("✅ User Found:");
+                System.out.println("ID: " + rs.getInt("id"));
+                System.out.println("Name: " + rs.getString("name"));
+                System.out.println("Email: " + rs.getString("email"));
+                System.out.println("Gender: " + rs.getString("gender"));
             }
         }
     }
@@ -130,6 +161,20 @@ public class CrudOperation {
         }
     }
 
+    // New method to check user existence by ID interactively
+    public void checkUserExistsById() throws SQLException {
+        System.out.print("Enter user ID to check: ");
+        int userId = Integer.parseInt(SCANNER.nextLine());
+
+        boolean exists = existsUserById(userId);
+
+        if (exists) {
+            System.out.println("✅ User with ID " + userId + " exists.");
+        } else {
+            System.out.println("❌ User with ID " + userId + " does not exist.");
+        }
+    }
+
     public static boolean existsUserById(int id) throws SQLException {
         String sql = "SELECT COUNT(*) FROM users WHERE id = ?";
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
@@ -162,6 +207,8 @@ public class CrudOperation {
                     2. Read User by ID
                     3. Update User by ID
                     4. Delete User by ID
+                    5. Check if User Exists by ID
+                    6. Show All Users
                     0. Exit
                     ---------------------------------------
                     """);
@@ -181,6 +228,8 @@ public class CrudOperation {
                     case 2 -> crud.readUserById();
                     case 3 -> crud.updateUserById();
                     case 4 -> crud.deleteUserById();
+                    case 5 -> crud.checkUserExistsById();  // Fixed here
+                    case 6 -> crud.showAllUsers();
                     case 0 -> {
                         System.out.println("👋 Goodbye!");
                         return;
